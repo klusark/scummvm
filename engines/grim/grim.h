@@ -209,6 +209,7 @@ protected:
 	void handleControls(Common::EventType type, const Common::KeyState &key);
 	void handleChars(Common::EventType type, const Common::KeyState &key);
 	void handleJoyAxis(byte axis, int16 position);
+	void notifyJoyAxes();
 	void handleMouseAxis(byte axis, int16 position);
 	void handleJoyButton(Common::EventType type, byte button);
 	void handleExit();
@@ -264,7 +265,8 @@ protected:
 
 	bool *_controlsEnabled;
 	bool *_controlsState;
-	float *_joyAxisPosition;
+	float *_joyAxisPosition; // current value of each axis
+	float *_joyAxisReported; // value last sent to system.axisHandler
 
 	bool _changeHardwareState = false;
 

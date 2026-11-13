@@ -27,6 +27,38 @@
 
 namespace Grim {
 
+// Convert a raw joystick axis position to the analog value the scripts see.
+// Matches stdControl_ReadAxis in the original Grim and EMI: the offset from
+// the centre divided by the half range, 0 inside a dead zone of 10% of the
+// half range, not rescaled past the dead zone.
+static float joyAxisValue(int16 position) {
+	const int deadZone = Common::JOYAXIS_MAX / 10;
+	if (position > -deadZone && position < deadZone)
+		return 0.0f;
+	float value = (float)position / (float)Common::JOYAXIS_MAX;
+	if (value < -1.0f)
+		value = -1.0f;
+	return value;
+}
+
+// Work out which axis values must be sent to system.axisHandler when the value
+// last sent was prev and the current value is cur. Like the original, nothing
+// is sent unless the value changed. Unlike the original, a change of sign is
+// sent as 0 followed by the new value: the scripts (SampleAxisHandler) only
+// release the direction they remember when the value drops below 0.5, so going
+// from one side straight to the other between two frames would press the
+// opposite direction without releasing the first, leaving the actor walking
+// or turning with the stick centred.
+static int joyAxisReports(float prev, float cur, float out[2]) {
+	if (cur == prev)
+		return 0;
+	int n = 0;
+	if ((prev < 0.0f && cur > 0.0f) || (prev > 0.0f && cur < 0.0f))
+		out[n++] = 0.0f;
+	out[n++] = cur;
+	return n;
+}
+
 // Entries in the system.controls table
 
 const ControlDescriptor controls[] = {
@@ -320,30 +352,31 @@ void GrimEngine::handleControls(Common::EventType operation, const Common::KeySt
 }
 
 void GrimEngine::handleJoyAxis(byte axis, int16 position) {
-	if (axis > NUM_JOY_AXES)
+	if (axis >= NUM_JOY_AXES)
 		return;
 
-	int keycode = KEYCODE_AXIS_JOY1_X + axis;
-	if (!_controlsEnabled[keycode])
-		return;
+	// Only record the position: like the original, the scripts are told
+	// about changes once per frame, in notifyJoyAxes().
+	_joyAxisPosition[axis] = joyAxisValue(position);
+}
 
-	float fpos;
-	if (position < Common::JOYAXIS_MIN / 2) {
-		fpos = -1;
-	} else if (position > Common::JOYAXIS_MAX / 2) {
-		fpos = 1;
-	} else {
-		fpos = 0;
-	}
+void GrimEngine::notifyJoyAxes() {
+	for (int axis = 0; axis < NUM_JOY_AXES; axis++) {
+		int keycode = KEYCODE_AXIS_JOY1_X + axis;
+		if (!_controlsEnabled[keycode])
+			continue;
 
-	if (fabsf(fpos - _joyAxisPosition[axis]) > 0.1) {
-		LuaObjects objects;
-		objects.add(keycode);
-		objects.add(fpos);
-		if (!LuaBase::instance()->callback("axisHandler", objects)) {
-			error("handleJoyAxis: invalid joystick handler");
+		float values[2];
+		int count = joyAxisReports(_joyAxisReported[axis], _joyAxisPosition[axis], values);
+		for (int i = 0; i < count; i++) {
+			LuaObjects objects;
+			objects.add(keycode);
+			objects.add(values[i]);
+			if (!LuaBase::instance()->callback("axisHandler", objects)) {
+				error("notifyJoyAxes: invalid joystick handler");
+			}
+			_joyAxisReported[axis] = values[i];
 		}
-		_joyAxisPosition[axis] = fpos;
 	}
 }
 
