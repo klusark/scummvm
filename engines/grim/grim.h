@@ -308,6 +308,15 @@ extern GrimEngine *g_grim;
 
 extern int g_imuseState;
 
+// Keymap axis actions for the left stick. Each one is bound to a half axis
+// and reports the absolute position on that half.
+enum GrimBackendAction {
+	kGrimBackendActionLeftStickUp = 11000,
+	kGrimBackendActionLeftStickDown,
+	kGrimBackendActionLeftStickLeft,
+	kGrimBackendActionLeftStickRight
+};
+
 // Fake KEYCODE_* values for joystick and mouse events
 
 enum {

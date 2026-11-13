@@ -493,6 +493,64 @@ Common::Error GrimEngine::run() {
 	return Common::kNoError;
 }
 
+// Bind the left stick to the game's own keymap. Without this the global
+// keymap's virtual mouse claims the left stick and turns it into mouse
+// movement, so the engine never sees the axis and the game's native
+// analog control (axisHandler) cannot work.
+static void addLeftStickActions(Common::Keymap *keymap) {
+	using namespace Common;
+
+	Action *act;
+
+	act = new Action("JOYLUP", _("Left stick up"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionLeftStickUp);
+	act->addDefaultInputMapping("JOY_LEFT_STICK_Y-");
+	keymap->addAction(act);
+
+	act = new Action("JOYLDOWN", _("Left stick down"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionLeftStickDown);
+	act->addDefaultInputMapping("JOY_LEFT_STICK_Y+");
+	keymap->addAction(act);
+
+	act = new Action("JOYLLEFT", _("Left stick left"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionLeftStickLeft);
+	act->addDefaultInputMapping("JOY_LEFT_STICK_X-");
+	keymap->addAction(act);
+
+	act = new Action("JOYLRIGHT", _("Left stick right"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionLeftStickRight);
+	act->addDefaultInputMapping("JOY_LEFT_STICK_X+");
+	keymap->addAction(act);
+}
+
+// Turn a left stick axis action back into a signed axis position. The
+// keymapper reports ABS(position) for a half axis, which leaves full
+// deflection on the negative side (JOYAXIS_MIN) unchanged.
+static bool mapLeftStickAction(const Common::Event &event, byte &axis, int16 &position) {
+	int16 magnitude = event.joystick.position == Common::JOYAXIS_MIN ? Common::JOYAXIS_MAX : event.joystick.position;
+
+	switch (event.customType) {
+	case kGrimBackendActionLeftStickUp:
+		axis = Common::JOYSTICK_AXIS_LEFT_STICK_Y;
+		position = -magnitude;
+		return true;
+	case kGrimBackendActionLeftStickDown:
+		axis = Common::JOYSTICK_AXIS_LEFT_STICK_Y;
+		position = magnitude;
+		return true;
+	case kGrimBackendActionLeftStickLeft:
+		axis = Common::JOYSTICK_AXIS_LEFT_STICK_X;
+		position = -magnitude;
+		return true;
+	case kGrimBackendActionLeftStickRight:
+		axis = Common::JOYSTICK_AXIS_LEFT_STICK_X;
+		position = magnitude;
+		return true;
+	default:
+		return false;
+	}
+}
+
 Common::KeymapArray GrimEngine::initKeymapsGrim(const char *target) {
 	using namespace Common;
 
@@ -501,22 +559,18 @@ Common::KeymapArray GrimEngine::initKeymapsGrim(const char *target) {
 
 	act = new Action(kStandardActionMoveUp, _("Up"));
 	act->setKeyEvent(KEYCODE_UP);
-	act->addDefaultInputMapping("JOY_UP");
 	engineKeyMap->addAction(act);
 
 	act = new Action(kStandardActionMoveDown, _("Down"));
 	act->setKeyEvent(KEYCODE_DOWN);
-	act->addDefaultInputMapping("JOY_DOWN");
 	engineKeyMap->addAction(act);
 
 	act = new Action(kStandardActionMoveLeft, _("Left"));
 	act->setKeyEvent(KEYCODE_LEFT);
-	act->addDefaultInputMapping("JOY_LEFT");
 	engineKeyMap->addAction(act);
 
 	act = new Action(kStandardActionMoveRight, _("Right"));
 	act->setKeyEvent(KEYCODE_RIGHT);
-	act->addDefaultInputMapping("JOY_RIGHT");
 	engineKeyMap->addAction(act);
 
 	act = new Action("BRUN", _("Run"));
@@ -571,6 +625,8 @@ Common::KeymapArray GrimEngine::initKeymapsGrim(const char *target) {
 	act = new Action("PAUSE", _("Pause"));
 	act->setKeyEvent(KeyState(KEYCODE_PAUSE));
 	engineKeyMap->addAction(act);
+
+	addLeftStickActions(engineKeyMap);
 
 	return Keymap::arrayOf(engineKeyMap);
 }
@@ -667,6 +723,8 @@ Common::KeymapArray GrimEngine::initKeymapsEMI(const char *target) {
 	act->setKeyEvent(KeyState(KEYCODE_F1, 0));
 	act->addDefaultInputMapping("JOY_GUIDE");
 	engineKeyMap->addAction(act);
+
+	addLeftStickActions(engineKeyMap);
 
 	return Keymap::arrayOf(engineKeyMap);
 }
@@ -1124,8 +1182,12 @@ void GrimEngine::mainLoop() {
 					}
 				}
 			}
-			if (type == Common::EVENT_JOYAXIS_MOTION)
-				handleJoyAxis(event.joystick.axis, event.joystick.position);
+			if (type == Common::EVENT_CUSTOM_BACKEND_ACTION_AXIS) {
+				byte axis;
+				int16 position;
+				if (mapLeftStickAction(event, axis, position))
+					handleJoyAxis(axis, position);
+			}
 			if (type == Common::EVENT_JOYBUTTON_DOWN || type == Common::EVENT_JOYBUTTON_UP)
 				handleJoyButton(type, event.joystick.button);
 
