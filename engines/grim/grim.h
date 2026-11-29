@@ -214,6 +214,7 @@ protected:
 	void handleJoyAxis(byte axis, int16 position);
 	void handleMouseAxis(byte axis, int16 position);
 	void handleJoyButton(Common::EventType type, byte button);
+	void handleJoyKey(bool pressed, int keycode);
 	void handleExit();
 	void handlePause();
 	void handleUserPaint();
@@ -318,7 +319,15 @@ enum GrimBackendAction {
 	kGrimBackendActionLeftStickUp = 11000,
 	kGrimBackendActionLeftStickDown,
 	kGrimBackendActionLeftStickLeft,
-	kGrimBackendActionLeftStickRight
+	kGrimBackendActionLeftStickRight,
+	kGrimBackendActionRightStickUp,
+	kGrimBackendActionRightStickDown,
+	kGrimBackendActionRightStickLeft,
+	kGrimBackendActionRightStickRight,
+	kGrimBackendActionLeftTrigger,
+	kGrimBackendActionRightTrigger,
+	kGrimBackendActionStart,
+	kGrimBackendActionSelect
 };
 
 // Fake KEYCODE_* values for joystick and mouse events

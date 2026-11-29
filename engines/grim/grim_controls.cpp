@@ -361,15 +361,19 @@ void GrimEngine::handleJoyButton(Common::EventType operation, byte button) {
 		return;
 
 	int keycode = KEYCODE_JOY1_A + index;
+	handleJoyKey(operation == Common::EVENT_JOYBUTTON_DOWN, keycode);
+}
+
+void GrimEngine::handleJoyKey(bool pressed, int keycode) {
 	if (!_controlsEnabled[keycode])
 		return;
 
 	LuaObjects objects;
 	objects.add(keycode);
-	if (operation == Common::EVENT_JOYBUTTON_DOWN) {
+	if (pressed) {
 		objects.add(1);
 		objects.add(1);
-	} else if (operation == Common::EVENT_JOYBUTTON_UP) {
+	} else {
 		objects.addNil();
 		objects.add(0);
 	}
@@ -378,10 +382,7 @@ void GrimEngine::handleJoyButton(Common::EventType operation, byte button) {
 		error("handleControls: invalid keys handler");
 	}
 
-	if (operation == Common::EVENT_JOYBUTTON_DOWN)
-		_controlsState[keycode] = true;
-	else if (operation == Common::EVENT_JOYBUTTON_UP)
-		_controlsState[keycode] = false;
+	_controlsState[keycode] = pressed;
 }
 
 } // end of namespace Grim

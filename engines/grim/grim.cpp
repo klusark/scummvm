@@ -526,10 +526,81 @@ static void addLeftStickActions(Common::Keymap *keymap) {
 	keymap->addAction(act);
 }
 
-// Turn a left stick axis action back into a signed axis position. The
+static void addRightStickActions(Common::Keymap *keymap) {
+	using namespace Common;
+
+	Action *act;
+
+	act = new Action("JOYRUP", _("Right stick up"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionRightStickUp);
+	act->addDefaultInputMapping("JOY_RIGHT_STICK_Y-");
+	keymap->addAction(act);
+
+	act = new Action("JOYRDOWN", _("Right stick down"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionRightStickDown);
+	act->addDefaultInputMapping("JOY_RIGHT_STICK_Y+");
+	keymap->addAction(act);
+
+	act = new Action("JOYRLEFT", _("Right stick left"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionRightStickLeft);
+	act->addDefaultInputMapping("JOY_RIGHT_STICK_X-");
+	keymap->addAction(act);
+
+	act = new Action("JOYRRIGHT", _("Right stick right"));
+	act->setCustomBackendActionAxisEvent(kGrimBackendActionRightStickRight);
+	act->addDefaultInputMapping("JOY_RIGHT_STICK_X+");
+	keymap->addAction(act);
+}
+
+static void addPadButtonActions(Common::Keymap *keymap) {
+	using namespace Common;
+
+	Action *act;
+
+	act = new Action("JOYLTRIG", _("Left trigger"));
+	act->setCustomBackendActionEvent(kGrimBackendActionLeftTrigger);
+	act->addDefaultInputMapping("JOY_LEFT_TRIGGER");
+	keymap->addAction(act);
+
+	act = new Action("JOYRTRIG", _("Right trigger"));
+	act->setCustomBackendActionEvent(kGrimBackendActionRightTrigger);
+	act->addDefaultInputMapping("JOY_RIGHT_TRIGGER");
+	keymap->addAction(act);
+
+	act = new Action("JOYSTART", _("Start"));
+	act->setCustomBackendActionEvent(kGrimBackendActionStart);
+	act->addDefaultInputMapping("JOY_START");
+	keymap->addAction(act);
+
+	act = new Action("JOYSELECT", _("Select"));
+	act->setCustomBackendActionEvent(kGrimBackendActionSelect);
+	act->addDefaultInputMapping("JOY_BACK");
+	keymap->addAction(act);
+}
+
+static bool mapPadButtonAction(const Common::Event &event, int &keycode) {
+	switch (event.customType) {
+	case kGrimBackendActionLeftTrigger:
+		keycode = KEYCODE_JOY1_L2;
+		return true;
+	case kGrimBackendActionRightTrigger:
+		keycode = KEYCODE_JOY1_R2;
+		return true;
+	case kGrimBackendActionStart:
+		keycode = KEYCODE_JOY1_START;
+		return true;
+	case kGrimBackendActionSelect:
+		keycode = KEYCODE_JOY1_BACK;
+		return true;
+	default:
+		return false;
+	}
+}
+
+// Turn a stick axis action back into a signed axis position. The
 // keymapper reports ABS(position) for a half axis, which leaves full
 // deflection on the negative side (JOYAXIS_MIN) unchanged.
-static bool mapLeftStickAction(const Common::Event &event, byte &axis, int16 &position) {
+static bool mapStickAction(const Common::Event &event, byte &axis, int16 &position) {
 	int16 magnitude = event.joystick.position == Common::JOYAXIS_MIN ? Common::JOYAXIS_MAX : event.joystick.position;
 
 	switch (event.customType) {
@@ -547,6 +618,22 @@ static bool mapLeftStickAction(const Common::Event &event, byte &axis, int16 &po
 		return true;
 	case kGrimBackendActionLeftStickRight:
 		axis = Common::JOYSTICK_AXIS_LEFT_STICK_X;
+		position = magnitude;
+		return true;
+	case kGrimBackendActionRightStickUp:
+		axis = Common::JOYSTICK_AXIS_RIGHT_STICK_Y;
+		position = -magnitude;
+		return true;
+	case kGrimBackendActionRightStickDown:
+		axis = Common::JOYSTICK_AXIS_RIGHT_STICK_Y;
+		position = magnitude;
+		return true;
+	case kGrimBackendActionRightStickLeft:
+		axis = Common::JOYSTICK_AXIS_RIGHT_STICK_X;
+		position = -magnitude;
+		return true;
+	case kGrimBackendActionRightStickRight:
+		axis = Common::JOYSTICK_AXIS_RIGHT_STICK_X;
 		position = magnitude;
 		return true;
 	default:
@@ -639,96 +726,117 @@ Common::KeymapArray GrimEngine::initKeymapsEMI(const char *target) {
 
 	Keymap *engineKeyMap = new Keymap(Keymap::kKeymapTypeGame, "monkey4", "Escape from the Monkey Island");
 	Action *act;
+	bool ps2 = parsePlatform(ConfMan.get("platform", target)) == kPlatformPS2;
 
 	act = new Action(kStandardActionMoveUp, _("Up"));
 	act->setKeyEvent(KEYCODE_UP);
-	act->addDefaultInputMapping("JOY_UP");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_UP");
 	engineKeyMap->addAction(act);
 
 	act = new Action(kStandardActionMoveDown, _("Down"));
 	act->setKeyEvent(KEYCODE_DOWN);
-	act->addDefaultInputMapping("JOY_DOWN");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_DOWN");
 	engineKeyMap->addAction(act);
 
 	act = new Action(kStandardActionMoveLeft, _("Left"));
 	act->setKeyEvent(KEYCODE_LEFT);
-	act->addDefaultInputMapping("JOY_LEFT");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_LEFT");
 	engineKeyMap->addAction(act);
 
 	act = new Action(kStandardActionMoveRight, _("Right"));
 	act->setKeyEvent(KEYCODE_RIGHT);
-	act->addDefaultInputMapping("JOY_RIGHT");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_RIGHT");
 	engineKeyMap->addAction(act);
 
 	// I18N: Cycle means rotate through
 	act = new Action("COUP", _("Cycle objects up"));
 	act->setKeyEvent(KeyState(KEYCODE_PAGEUP));
-	act->addDefaultInputMapping("JOY_LEFT_TRIGGER");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_LEFT_TRIGGER");
 	engineKeyMap->addAction(act);
 
 	// I18N: Cycle means rotate through
 	act = new Action("CODW", _("Cycle objects down"));
 	act->setKeyEvent(KeyState(KEYCODE_PAGEDOWN));
-	act->addDefaultInputMapping("JOY_RIGHT_TRIGGER");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_RIGHT_TRIGGER");
 	engineKeyMap->addAction(act);
 
 	// I18N: Run is a movement type
 	act = new Action("BRUN", _("Run"));
 	act->setKeyEvent(KeyState(KEYCODE_LSHIFT));
-	act->addDefaultInputMapping("JOY_RIGHT_SHOULDER");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_RIGHT_SHOULDER");
 	engineKeyMap->addAction(act);
 
 	act = new Action("QEXT", _("Quick room exit"));
 	act->setKeyEvent(KeyState(KEYCODE_o, 'o'));
-	act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
 	engineKeyMap->addAction(act);
 
 	act = new Action("EXAM", _("Examine / Look"));
 	act->setKeyEvent(KeyState(KEYCODE_e, 'e'));
-	act->addDefaultInputMapping("JOY_X");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_X");
 	engineKeyMap->addAction(act);
 
 	act = new Action("BUSE", _("Use / Talk"));
 	act->setKeyEvent(KeyState(KEYCODE_u, 'u'));
-	act->addDefaultInputMapping("JOY_A");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_A");
 	engineKeyMap->addAction(act);
 
 	act = new Action("PICK", _("Pick up / Put away"));
 	act->setKeyEvent(KeyState(KEYCODE_KP_PLUS, '+'));
-	act->addDefaultInputMapping("JOY_B");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_B");
 	engineKeyMap->addAction(act);
 
 	act = new Action("INVT", _("Inventory"));
 	act->setKeyEvent(KeyState(KEYCODE_INSERT, 'i'));
-	act->addDefaultInputMapping("JOY_Y");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_Y");
 	engineKeyMap->addAction(act);
 
 	act = new Action("SKLI", _("Skip dialog lines"));
 	act->setKeyEvent(KeyState(KEYCODE_PERIOD, '.'));
 	act->addDefaultInputMapping("PERIOD");
-	act->addDefaultInputMapping("JOY_A");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_A");
 	engineKeyMap->addAction(act);
 
 	// I18N: Skipping cutscene playback
 	act = new Action(kStandardActionSkip, _("Skip"));
 	act->setKeyEvent(KeyState(KEYCODE_ESCAPE, ASCII_ESCAPE));
 	act->addDefaultInputMapping("ESCAPE");
-	act->addDefaultInputMapping("JOY_B");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_B");
 	engineKeyMap->addAction(act);
 
 	act = new Action("RETURN", _("Confirm"));
 	act->setKeyEvent(KeyState(KEYCODE_RETURN, ASCII_RETURN));
 	act->addDefaultInputMapping("RETURN");
-	act->addDefaultInputMapping("JOY_A");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_A");
 	engineKeyMap->addAction(act);
 
 	act = new Action("GMNU", _("Menu"));
 	act->setKeyEvent(KeyState(KEYCODE_F1, 0));
 	act->addDefaultInputMapping("JOY_GUIDE");
-	act->addDefaultInputMapping("JOY_START");
+	if (!ps2)
+		act->addDefaultInputMapping("JOY_START");
 	engineKeyMap->addAction(act);
 
 	addLeftStickActions(engineKeyMap);
+	if (ps2) {
+		addRightStickActions(engineKeyMap);
+		addPadButtonActions(engineKeyMap);
+	}
 
 	return Keymap::arrayOf(engineKeyMap);
 }
@@ -1191,8 +1299,13 @@ void GrimEngine::mainLoop() {
 			if (type == Common::EVENT_CUSTOM_BACKEND_ACTION_AXIS) {
 				byte axis;
 				int16 position;
-				if (mapLeftStickAction(event, axis, position))
+				if (mapStickAction(event, axis, position))
 					handleJoyAxis(axis, position);
+			}
+			if (type == Common::EVENT_CUSTOM_BACKEND_ACTION_START || type == Common::EVENT_CUSTOM_BACKEND_ACTION_END) {
+				int keycode;
+				if (mapPadButtonAction(event, keycode))
+					handleJoyKey(type == Common::EVENT_CUSTOM_BACKEND_ACTION_START, keycode);
 			}
 			if (type == Common::EVENT_JOYBUTTON_DOWN || type == Common::EVENT_JOYBUTTON_UP)
 				handleJoyButton(type, event.joystick.button);
