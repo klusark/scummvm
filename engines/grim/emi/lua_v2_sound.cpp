@@ -394,7 +394,7 @@ void Lua_V2::PlaySound() {
 	lua_Object volumeObj = lua_getparam(2);
 
 	if (!lua_isstring(strObj)) {
-		error("Lua_V2::PlaySound - ERROR: Unknown parameters");
+		warning("Lua_V2::PlaySound - ERROR: Unknown parameters");
 		return;
 	}
 	const char *str = lua_getstring(strObj);
@@ -425,7 +425,7 @@ void Lua_V2::PlaySoundFrom() {
 	int volume = MAX_EMI_VOLUME;
 
 	if (!lua_isstring(strObj)) {
-		error("Lua_V2::PlaySoundFrom - ERROR: Unknown parameters");
+		warning("Lua_V2::PlaySoundFrom - ERROR: Unknown parameters");
 		return;
 	}
 
