@@ -53,7 +53,8 @@ bool SCXTrack::openSound(const Common::String &filename, const Common::String &s
 		return false;
 	}
 	_soundName = soundName;
-	Audio::RewindableAudioStream *scxStream = makeSCXStream(file, start, DisposeAfterUse::YES);
+	bool followLoops = _soundType == Audio::Mixer::kMusicSoundType;
+	Audio::RewindableAudioStream *scxStream = makeSCXStream(file, start, DisposeAfterUse::YES, followLoops);
 	_stream = scxStream;
 	_handle = new Audio::SoundHandle();
 	return true;

@@ -33,7 +33,7 @@ namespace Grim {
 
 class SCXStream : public Audio::RewindableAudioStream {
 public:
-	SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp *start, DisposeAfterUse::Flag disposeAfterUse);
+	SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp *start, DisposeAfterUse::Flag disposeAfterUse, bool followLoops);
 	~SCXStream();
 
 	bool isStereo() const override { return _channels == 2; }
@@ -64,7 +64,8 @@ private:
 SCXStream *makeSCXStream(
 	Common::SeekableReadStream *stream,
 	const Audio::Timestamp *start,
-	DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES);
+	DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES,
+	bool followLoops = true);
 
 } // End of namespace Grim
 

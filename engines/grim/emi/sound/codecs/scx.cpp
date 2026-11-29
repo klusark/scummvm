@@ -30,7 +30,7 @@
 
 namespace Grim {
 
-SCXStream::SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp *start, DisposeAfterUse::Flag disposeAfterUse) {
+SCXStream::SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp *start, DisposeAfterUse::Flag disposeAfterUse, bool followLoops) {
 	static const uint32 stereoChannelNames[SCX_MAX_CHANNELS] = { MKTAG('L', 'E', 'F', 'T'), MKTAG('R', 'G', 'H', 'T') };
 
 	stream->readUint32BE(); // 'SCRX'
@@ -108,8 +108,8 @@ SCXStream::SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp 
 		_fileStreams[0] = new Common::MemoryReadStream(leftOut, channelSize[0], DisposeAfterUse::YES);
 		_fileStreams[1] = new Common::MemoryReadStream(rightOut, channelSize[1], DisposeAfterUse::YES);
 
-		_xaStreams[0] = Audio::makeXAStream(_fileStreams[0], _rate);
-		_xaStreams[1] = Audio::makeXAStream(_fileStreams[1], _rate);
+		_xaStreams[0] = Audio::makeXAStream(_fileStreams[0], _rate, DisposeAfterUse::YES, followLoops);
+		_xaStreams[1] = Audio::makeXAStream(_fileStreams[1], _rate, DisposeAfterUse::YES, followLoops);
 
 		delete[] buf;
 		delete leftStream;
@@ -117,7 +117,7 @@ SCXStream::SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp 
 	} else {
 		_fileStreams[0] = stream->readStream(channelSize[0]);
 		_fileStreams[1] = nullptr;
-		_xaStreams[0] = Audio::makeXAStream(_fileStreams[0], _rate);
+		_xaStreams[0] = Audio::makeXAStream(_fileStreams[0], _rate, DisposeAfterUse::YES, followLoops);
 		_xaStreams[1] = nullptr;
 	}
 
@@ -194,14 +194,14 @@ Audio::Timestamp SCXStream::getPos() const {
 	return Audio::Timestamp(msecs);
 }
 
-SCXStream *makeSCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp *start, DisposeAfterUse::Flag disposeAfterUse) {
+SCXStream *makeSCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp *start, DisposeAfterUse::Flag disposeAfterUse, bool followLoops) {
 	if (stream->readUint32BE() != MKTAG('S', 'C', 'R', 'X')) {
 		delete stream;
 		return nullptr;
 	}
 
 	stream->seek(0);
-	return new SCXStream(stream, start, disposeAfterUse);
+	return new SCXStream(stream, start, disposeAfterUse, followLoops);
 }
 
 } // End of namespace Grim
