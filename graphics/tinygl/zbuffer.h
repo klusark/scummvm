@@ -89,6 +89,8 @@ struct ZBufferPoint {
 	int s, t;         // coordinates for the mapping
 	int r, g, b, a;   // color indexes
 	float sz, tz;     // temporary coordinates for mapping
+	float w;          // 1/w, for perspective correct mapping
+	float rz, gz, bz, az; // temporary colors for perspective correct shading
 	int f;            // fog factor
 
 	bool operator==(const ZBufferPoint &other) const {

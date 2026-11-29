@@ -240,6 +240,12 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 
 	float sz1 = 0.0, dszdx = 0, dszdy = 0, dszdl_min = 0.0, dszdl_max = 0.0;
 	float tz1 = 0.0, dtzdx = 0, dtzdy = 0, dtzdl_min = 0.0, dtzdl_max = 0.0;
+	float w1 = 0.0, dwdx = 0, dwdy = 0, dwdl_min = 0.0, dwdl_max = 0.0;
+	const bool kPerspectiveColor = kInterpSTZ && kSmoothMode && colorMode != ColorMode::NoInterpolation;
+	float rz1 = 0.0, drzdx = 0, drzdy = 0, drzdl_min = 0.0, drzdl_max = 0.0;
+	float gz1 = 0.0, dgzdx = 0, dgzdy = 0, dgzdl_min = 0.0, dgzdl_max = 0.0;
+	float bz1 = 0.0, dbzdx = 0, dbzdy = 0, dbzdl_min = 0.0, dbzdl_max = 0.0;
+	float az1 = 0.0, dazdx = 0, dazdy = 0, dazdl_min = 0.0, dazdl_max = 0.0;
 
 	byte fog_r = 0, fog_g = 0, fog_b = 0;
 
@@ -320,15 +326,50 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 	if (kInterpST || kInterpSTZ) {
 		if (kInterpSTZ) {
 			float zz;
-			zz = (float)p0->z;
+			zz = p0->w;
 			p0->sz = (float)p0->s * zz;
 			p0->tz = (float)p0->t * zz;
-			zz = (float)p1->z;
+			zz = p1->w;
 			p1->sz = (float)p1->s * zz;
 			p1->tz = (float)p1->t * zz;
-			zz = (float)p2->z;
+			zz = p2->w;
 			p2->sz = (float)p2->s * zz;
 			p2->tz = (float)p2->t * zz;
+
+			d1 = p1->w - p0->w;
+			d2 = p2->w - p0->w;
+			dwdx = (fdy2 * d1 - fdy1 * d2);
+			dwdy = (fdx1 * d2 - fdx2 * d1);
+
+			if (kPerspectiveColor) {
+				ZBufferPoint *pts[3] = { p0, p1, p2 };
+				for (int i = 0; i < 3; i++) {
+					pts[i]->rz = (float)pts[i]->r * pts[i]->w;
+					pts[i]->gz = (float)pts[i]->g * pts[i]->w;
+					pts[i]->bz = (float)pts[i]->b * pts[i]->w;
+					pts[i]->az = (float)pts[i]->a * pts[i]->w;
+				}
+
+				d1 = p1->rz - p0->rz;
+				d2 = p2->rz - p0->rz;
+				drzdx = (fdy2 * d1 - fdy1 * d2);
+				drzdy = (fdx1 * d2 - fdx2 * d1);
+
+				d1 = p1->gz - p0->gz;
+				d2 = p2->gz - p0->gz;
+				dgzdx = (fdy2 * d1 - fdy1 * d2);
+				dgzdy = (fdx1 * d2 - fdx2 * d1);
+
+				d1 = p1->bz - p0->bz;
+				d2 = p2->bz - p0->bz;
+				dbzdx = (fdy2 * d1 - fdy1 * d2);
+				dbzdy = (fdx1 * d2 - fdx2 * d1);
+
+				d1 = p1->az - p0->az;
+				d2 = p2->az - p0->az;
+				dazdx = (fdy2 * d1 - fdy1 * d2);
+				dazdy = (fdx1 * d2 - fdx2 * d1);
+			}
 		} else {
 			p0->sz = (float)p0->s;
 			p0->tz = (float)p0->t;
@@ -372,7 +413,7 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 
 	if (colorMode != ColorMode::NoInterpolation && (kInterpST || kInterpSTZ)) {
 		texture = _currentTexture;
-		fdzdx = (float)dzdx;
+		fdzdx = kInterpSTZ ? dwdx : (float)dzdx;
 		fndzdx = NB_INTERP * fdzdx;
 		ndszdx = NB_INTERP * dszdx;
 		ndtzdx = NB_INTERP * dtzdx;
@@ -465,6 +506,28 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				tz1 = l1->tz;
 				dtzdl_min = (dtzdy + dtzdx * dxdy_min);
 				dtzdl_max = dtzdl_min + dtzdx;
+
+				w1 = l1->w;
+				dwdl_min = (dwdy + dwdx * dxdy_min);
+				dwdl_max = dwdl_min + dwdx;
+
+				if (kPerspectiveColor) {
+					rz1 = l1->rz;
+					drzdl_min = (drzdy + drzdx * dxdy_min);
+					drzdl_max = drzdl_min + drzdx;
+
+					gz1 = l1->gz;
+					dgzdl_min = (dgzdy + dgzdx * dxdy_min);
+					dgzdl_max = dgzdl_min + dgzdx;
+
+					bz1 = l1->bz;
+					dbzdl_min = (dbzdy + dbzdx * dxdy_min);
+					dbzdl_max = dbzdl_min + dbzdx;
+
+					az1 = l1->az;
+					dazdl_min = (dazdy + dazdx * dxdy_min);
+					dazdl_max = dazdl_min + dazdx;
+				}
 			}
 		}
 
@@ -590,9 +653,11 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				int n, pp;
 				float sz, tz, fz, zinv;
 				int dsdx, dtdx;
+				float rz = rz1, gz = gz1, bz = bz1, az = az1;
+				int pdrdx = drdx, pdgdx = dgdx, pdbdx = dbdx, pdadx = dadx;
 
 				n = (x2 >> 16) - x1;
-				fz = (float)z1;
+				fz = kInterpSTZ ? w1 : (float)z1;
 				zinv = (float)(1.0 / fz);
 
 				pp = pp1 + x1;
@@ -621,12 +686,26 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 						t = (int)tt;
 						dsdx = (int)((dszdx - ss * fdzdx) * zinv);
 						dtdx = (int)((dtzdx - tt * fdzdx) * zinv);
+						if (kPerspectiveColor) {
+							float rr = rz * zinv;
+							float gg = gz * zinv;
+							float bb = bz * zinv;
+							float aa = az * zinv;
+							r = (int)rr;
+							g = (int)gg;
+							b = (int)bb;
+							a = (int)aa;
+							pdrdx = (int)((drzdx - rr * fdzdx) * zinv);
+							pdgdx = (int)((dgzdx - gg * fdzdx) * zinv);
+							pdbdx = (int)((dbzdx - bb * fdzdx) * zinv);
+							pdadx = (int)((dazdx - aa * fdzdx) * zinv);
+						}
 						fz += fndzdx;
 						zinv = (float)(1.0 / fz);
 					}
 					for (int _a = 0; _a < NB_INTERP; _a++) {
 						putPixelTexture<kDepthWrite, kSmoothMode, kFogMode, kAlphaTestEnabled, kEnableScissor, kBlendingEnabled, kStencilEnabled, kDepthTestEnabled>
-						               (pp, texture, colorMode, _wrapS, _wrapT, pz, ps, _a, x, y, z, t, s, r, g, b, a, dzdx, dsdx, dtdx, drdx, dgdx, dbdx, dadx, fog, fog_r, fog_g, fog_b, dfdx);
+						               (pp, texture, colorMode, _wrapS, _wrapT, pz, ps, _a, x, y, z, t, s, r, g, b, a, dzdx, dsdx, dtdx, pdrdx, pdgdx, pdbdx, pdadx, fog, fog_r, fog_g, fog_b, dfdx);
 					}
 					pp += NB_INTERP;
 					if (kInterpZ) {
@@ -637,6 +716,12 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 					}
 					sz += ndszdx;
 					tz += ndtzdx;
+					if (kPerspectiveColor) {
+						rz += NB_INTERP * drzdx;
+						gz += NB_INTERP * dgzdx;
+						bz += NB_INTERP * dbzdx;
+						az += NB_INTERP * dazdx;
+					}
 					n -= NB_INTERP;
 					x += NB_INTERP;
 				}
@@ -649,11 +734,25 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 					t = (int)tt;
 					dsdx = (int)((dszdx - ss * fdzdx) * zinv);
 					dtdx = (int)((dtzdx - tt * fdzdx) * zinv);
+					if (kPerspectiveColor) {
+						float rr = rz * zinv;
+						float gg = gz * zinv;
+						float bb = bz * zinv;
+						float aa = az * zinv;
+						r = (int)rr;
+						g = (int)gg;
+						b = (int)bb;
+						a = (int)aa;
+						pdrdx = (int)((drzdx - rr * fdzdx) * zinv);
+						pdgdx = (int)((dgzdx - gg * fdzdx) * zinv);
+						pdbdx = (int)((dbzdx - bb * fdzdx) * zinv);
+						pdadx = (int)((dazdx - aa * fdzdx) * zinv);
+					}
 				}
 
 				while (n >= 0) {
 					putPixelTexture<kDepthWrite, kSmoothMode, kFogMode, kAlphaTestEnabled, kEnableScissor, kBlendingEnabled, kStencilEnabled, kDepthTestEnabled>
-					               (pp, texture, colorMode, _wrapS, _wrapT, pz, ps, 0, x, y, z, t, s, r, g, b, a, dzdx, dsdx, dtdx, drdx, dgdx, dbdx, dadx, fog, fog_r, fog_g, fog_b, dfdx);
+					               (pp, texture, colorMode, _wrapS, _wrapT, pz, ps, 0, x, y, z, t, s, r, g, b, a, dzdx, dsdx, dtdx, pdrdx, pdgdx, pdbdx, pdadx, fog, fog_r, fog_g, fog_b, dfdx);
 					pp += 1;
 					if (kInterpZ) {
 						pz += 1;
@@ -686,6 +785,13 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				if (kInterpST || kInterpSTZ) {
 					sz1 += dszdl_max;
 					tz1 += dtzdl_max;
+					w1 += dwdl_max;
+					if (kPerspectiveColor) {
+						rz1 += drzdl_max;
+						gz1 += dgzdl_max;
+						bz1 += dbzdl_max;
+						az1 += dazdl_max;
+					}
 				}
 			} else {
 				x1 += dxdy_min;
@@ -704,6 +810,13 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				if (kInterpST || kInterpSTZ) {
 					sz1 += dszdl_min;
 					tz1 += dtzdl_min;
+					w1 += dwdl_min;
+					if (kPerspectiveColor) {
+						rz1 += drzdl_min;
+						gz1 += dgzdl_min;
+						bz1 += dbzdl_min;
+						az1 += dazdl_min;
+					}
 				}
 			}
 

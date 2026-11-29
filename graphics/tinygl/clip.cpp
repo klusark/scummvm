@@ -67,6 +67,7 @@ void GLContext::gl_transform_to_viewport(GLVertex *v) {
 			v->zp.z = INT_MIN;
 	else
 			v->zp.z = (int)result;
+	v->zp.w = winv;
 
 
 	// color
