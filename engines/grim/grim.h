@@ -99,6 +99,8 @@ public:
 	SaveGame *savedState() { return _savedState; }
 	bool getJustSaveLoaded() { return _justSaveLoaded; }
 	void setJustSaveLoaded(bool state) { _justSaveLoaded = state; }
+	bool getJustSaved() { return _justSaved; }
+	void setJustSaved(bool state) { _justSaved = state; }
 	const Common::String &getSavegameFileName() const { return _savegameFileName; }
 
 	void handleDebugLoadResource();
@@ -241,6 +243,7 @@ protected:
 	SaveGame *_savedState;
 	Common::Mutex _imuseMutex;
 	bool _justSaveLoaded;
+	bool _justSaved;
 
 	Set *_currSet;
 	EngineMode _mode, _previousMode;

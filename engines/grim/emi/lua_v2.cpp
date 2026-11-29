@@ -553,6 +553,14 @@ void Lua_V2::JustLoaded() {
 	g_grim->setJustSaveLoaded(false);
 }
 
+void Lua_V2::JustSaved() {
+	if (g_grim->getJustSaved())
+		lua_pushnumber(1.0f);
+	else
+		lua_pushnil();
+	g_grim->setJustSaved(false);
+}
+
 void Lua_V2::GetMemoryCardId() {
 	// 0 - No mem card
 	// 1 - Not formatted
@@ -942,7 +950,8 @@ struct luaL_reg monkeyMainOpcodes[] = {
 	{ "SetReplayMode", LUA_OPCODE(Lua_V2, SetReplayMode) },
 // ResidualVM-hacks:
 	{ "GetResidualVMPreference", LUA_OPCODE(Lua_V2, GetResidualVMPreference) },
-	{ "SetResidualVMPreference", LUA_OPCODE(Lua_V2, SetResidualVMPreference) }
+	{ "SetResidualVMPreference", LUA_OPCODE(Lua_V2, SetResidualVMPreference) },
+	{ "JustSaved", LUA_OPCODE(Lua_V2, JustSaved) }
 };
 
 void Lua_V2::registerOpcodes() {

@@ -150,6 +150,7 @@ GrimEngine::GrimEngine(OSystem *syst, uint32 gameFlags, GrimGameType gameType, C
 	_iris = new Iris();
 	_buildActiveActorsList = false;
 	_justSaveLoaded = false;
+	_justSaved = false;
 
 	Color c(0, 0, 0);
 	if (getGameType() == GType_MONKEY4)
@@ -1533,6 +1534,7 @@ void GrimEngine::savegameSave() {
 	if (g_imuse)
 		g_imuse->pause(false);
 	g_movie->pause(false);
+	_justSaved = true;
 	debug(2, "GrimEngine::savegameSave() finished.");
 
 	_shortFrame = true;

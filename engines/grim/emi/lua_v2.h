@@ -182,6 +182,7 @@ protected:
 	DECLARE_LUA_OPCODE(WorldToScreen) override;
 	DECLARE_LUA_OPCODE(RenderModeUser) override;
 	DECLARE_LUA_OPCODE(JustLoaded) override;
+	DECLARE_LUA_OPCODE(JustSaved);
 	// PS2:
 	DECLARE_LUA_OPCODE(GetMemoryCardId);
 	DECLARE_LUA_OPCODE(OverWorldToScreen);
