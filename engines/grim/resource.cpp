@@ -180,6 +180,11 @@ ResourceLoader::ResourceLoader() {
 			SearchMan.listMatchingMembers(files, "music?.m4b");
 
 			if (g_grim->getGamePlatform() == Common::kPlatformPS2) {
+				const Common::FSNode gameDataDir(ConfMan.getPath("path"));
+				SearchMan.addSubDirectoryMatching(gameDataDir, "melee");
+				SearchMan.addSubDirectoryMatching(gameDataDir, "lucre");
+				SearchMan.addSubDirectoryMatching(gameDataDir, "jambalay");
+				SearchMan.addSubDirectoryMatching(gameDataDir, "monkey");
 				SearchMan.listMatchingMembers(files, "???.m4b");
 			}
 
