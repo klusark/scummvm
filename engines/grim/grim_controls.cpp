@@ -361,10 +361,13 @@ void GrimEngine::handleMouseAxis(byte axis, int16 position) {
 }
 
 void GrimEngine::handleJoyButton(Common::EventType operation, byte button) {
-	if (button > NUM_JOY_BUTTONS)
+	if (button < Common::JOYSTICK_BUTTON_A)
+		return;
+	int index = button - Common::JOYSTICK_BUTTON_A;
+	if (index >= NUM_JOY_BUTTONS)
 		return;
 
-	int keycode = KEYCODE_JOY1_A + button;
+	int keycode = KEYCODE_JOY1_A + index;
 	if (!_controlsEnabled[keycode])
 		return;
 
