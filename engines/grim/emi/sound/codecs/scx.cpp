@@ -127,7 +127,10 @@ SCXStream::SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp 
 		int samples = (int)((int64)start->msecs() * _rate / 1000);
 		int16 temp[1024];
 		while (samples > 0) {
-			samples -= _xaStreams[0]->readBuffer(temp, samples < 1024 ? samples : 1024);
+			int samplesRead = _xaStreams[0]->readBuffer(temp, samples < 1024 ? samples : 1024);
+			if (samplesRead == 0)
+				break;
+			samples -= samplesRead;
 			if (_xaStreams[1]) {
 				_xaStreams[1]->readBuffer(temp, samples < 1024 ? samples : 1024);
 			}
