@@ -783,6 +783,7 @@ void Lua_V2::RenderModeUser() {
 		g_grim->setPreviousMode(g_grim->getMode());
 		g_movie->pause(true);
 		g_emiSound->pause(true);
+		g_emi->startDrawMode();
 		g_grim->setMode(GrimEngine::DrawMode);
 	} else if (lua_isnil(param1) && g_grim->getMode() == GrimEngine::DrawMode) {
 		g_movie->pause(false);

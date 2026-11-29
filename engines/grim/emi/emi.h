@@ -29,6 +29,7 @@ namespace Grim {
 
 class TextObject;
 class Actor;
+class Bitmap;
 
 class EMIEngine : public GrimEngine {
 public:
@@ -50,6 +51,7 @@ public:
 	int addDimRegion(float x, float y, float w, float h, float level);
 	bool removeDimRegion(int id);
 	void clearDimRegions();
+	void startDrawMode();
 
 private:
 	LuaBase *createLua() override;
@@ -61,6 +63,7 @@ private:
 	void sortTextObjects();
 	static bool compareLayer(const Layer *x, const Layer *y);
 	void sortLayers();
+	void drawOverworld();
 	void drawDimRegions();
 
 	struct DimRegion {
@@ -76,6 +79,8 @@ private:
 
 	bool _textObjectsSortOrderInvalidated;
 	bool _sortOrderInvalidated;
+	bool _drawModeFrameStored;
+	Bitmap *_saveGameImage;
 };
 
 extern EMIEngine *g_emi;

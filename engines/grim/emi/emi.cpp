@@ -26,6 +26,7 @@
 #include "engines/grim/set.h"
 #include "engines/grim/gfx_base.h"
 #include "engines/grim/actor.h"
+#include "engines/grim/bitmap.h"
 
 #include "graphics/surface.h"
 
@@ -35,13 +36,14 @@ EMIEngine *g_emi = nullptr;
 
 EMIEngine::EMIEngine(OSystem *syst, uint32 gameFlags, GrimGameType gameType, Common::Platform platform, Common::Language language) :
 		GrimEngine(syst, gameFlags, gameType, platform, language), _sortOrderInvalidated(false), _textObjectsSortOrderInvalidated(true),
-		_nextDimRegionId(0) {
+		_drawModeFrameStored(false), _saveGameImage(nullptr), _nextDimRegionId(0) {
 	g_emi = this;
 	g_emiregistry = new EmiRegistry();
 }
 
 EMIEngine::~EMIEngine() {
 	g_emi = nullptr;
+	delete _saveGameImage;
 	delete g_emiregistry;
 	g_emiregistry = nullptr;
 }
@@ -193,10 +195,7 @@ void EMIEngine::drawNormalMode() {
 
 	g_driver->drawDimPlane();
 
-	for (Actor *a : _activeActors) {
-		if (a->isInOverworld())
-			a->draw();
-	}
+	drawOverworld();
 
 	// Draw Primitives
 	for (PrimitiveObject *p : PrimitiveObject::getPool()) {
@@ -205,6 +204,17 @@ void EMIEngine::drawNormalMode() {
 
 	flagRefreshShadowMask(false);
 
+}
+
+void EMIEngine::drawOverworld() {
+	bool skipNegativeSortOrder = getGamePlatform() == Common::kPlatformPS2;
+	for (Actor *a : _activeActors) {
+		if (!a->isInOverworld())
+			continue;
+		if (skipNegativeSortOrder && a->getEffectiveSortOrder() < 0)
+			continue;
+		a->draw();
+	}
 }
 
 int EMIEngine::addDimRegion(float x, float y, float w, float h, float level) {
@@ -245,7 +255,10 @@ void EMIEngine::drawDimRegions() {
 
 void EMIEngine::storeSaveGameImage(SaveGame *state) {
 	unsigned int width = 160, height = 120;
-	Bitmap *screenshot = g_driver->getScreenshot(width, height, true);
+	Bitmap *liveScreenshot = nullptr;
+	if (!_saveGameImage)
+		liveScreenshot = g_driver->getScreenshot(width, height, false);
+	Bitmap *screenshot = _saveGameImage ? _saveGameImage : liveScreenshot;
 	if (!screenshot) {
 		warning("Unable to store screenshot.");
 		return;
@@ -265,20 +278,38 @@ void EMIEngine::storeSaveGameImage(SaveGame *state) {
 		state->writeLEUint16(data[l]);
 	}
 	state->endSection();
-	delete screenshot;
+	delete liveScreenshot;
 	buffer->free();
 	delete buffer;
 }
 
 void EMIEngine::temporaryStoreSaveGameImage() {
-	// store current rendered screen in g_driver
 	g_grim->updateDisplayScene();
-	g_driver->storeDisplay();
+	delete _saveGameImage;
+	_saveGameImage = g_driver->getScreenshot(160, 120, false);
+}
+
+void EMIEngine::startDrawMode() {
+	_drawModeFrameStored = false;
 }
 
 void EMIEngine::updateDrawMode() {
-	// For EMI, draw mode is just like normal mode with frozen frame time.
-	updateNormalMode();
+	if (!_currSet || !_flipEnable)
+		return;
+	if (!_drawModeFrameStored) {
+		updateNormalMode();
+	} else {
+		g_driver->copyStoredToDisplay();
+		_currSet->setupCamera();
+		g_driver->set3DMode();
+		buildActiveActorsList();
+		sortActiveActorsList();
+		g_driver->clearDepthBuffer();
+		drawOverworld();
+		drawTextObjects();
+	}
+	g_driver->storeDisplay();
+	_drawModeFrameStored = true;
 }
 
 void EMIEngine::invalidateTextObjectsSortOrder() {
