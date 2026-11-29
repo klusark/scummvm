@@ -93,11 +93,15 @@ void Skeleton::initBones() {
 	_animLayers = new AnimationLayer[MAX_ANIMATION_LAYERS];
 	for (int i = 0; i < MAX_ANIMATION_LAYERS; ++i) {
 		_animLayers[i]._jointAnims = new JointAnimation[_numJoints];
+		_layerUsed[i] = true;
 	}
 }
 
 void Skeleton::resetAnim() {
 	for (int i = 0; i < MAX_ANIMATION_LAYERS; ++i) {
+		if (!_layerUsed[i])
+			continue;
+		_layerUsed[i] = false;
 		AnimationLayer &layer = _animLayers[i];
 		for (int j = 0; j < _numJoints; ++j) {
 			JointAnimation &jointAnim = layer._jointAnims[j];
@@ -136,6 +140,8 @@ void Skeleton::animate() {
 		float remainingRotWeight = 1.0f;
 
 		for (int j = MAX_ANIMATION_LAYERS - 1; j >= 0; --j) {
+			if (!_layerUsed[j])
+				continue;
 			AnimationLayer &layer = _animLayers[j];
 			JointAnimation &jointAnim = layer._jointAnims[i];
 
@@ -177,7 +183,11 @@ void Skeleton::removeAnimation(AnimationStateEmi *anim) {
 }
 
 void Skeleton::commitAnim() {
-	for (int m = 0; m < _numJoints; ++m) {
+	commitAnimFrom(0);
+}
+
+void Skeleton::commitAnimFrom(int firstJoint) {
+	for (int m = firstJoint; m < _numJoints; ++m) {
 		const Joint *parent = getParentJoint(&_joints[m]);
 		if (parent) {
 			_joints[m]._finalMatrix = parent->_finalMatrix * _joints[m]._animMatrix;
@@ -225,8 +235,9 @@ int Skeleton::getJointIndex(const Joint *j) const {
 	return idx;
 }
 
-AnimationLayer* Skeleton::getLayer(int priority) const {
+AnimationLayer* Skeleton::getLayer(int priority) {
 	assert(priority >= 0 && priority < MAX_ANIMATION_LAYERS);
+	_layerUsed[priority] = true;
 	return &_animLayers[priority];
 }
 

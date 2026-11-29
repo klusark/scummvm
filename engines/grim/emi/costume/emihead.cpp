@@ -116,7 +116,8 @@ void EMIHead::lookAt(bool entering, const Math::Vector3d &point, float rate, con
 	if (_headRot != Math::Quaternion()) { // If not identity..
 		joint->_animMatrix = joint->_animMatrix * _headRot.toMatrix();
 		joint->_animQuat = joint->_animQuat * _headRot;
-		_cost->_emiSkel->_obj->commitAnim();
+		Skeleton *skel = _cost->_emiSkel->_obj;
+		skel->commitAnimFrom(skel->getJointIndex(joint));
 	}
 }
 

@@ -34,15 +34,16 @@ Matrix<4, 4>::Matrix(const MatrixBase<4, 4> &m) :
 }
 
 void Matrix<4, 4>::transform(Vector3d *v, bool trans) const {
-	Vector4d m;
-	m(0, 0) = v->x();
-	m(1, 0) = v->y();
-	m(2, 0) = v->z();
-	m(3, 0) = (trans ? 1.f : 0.f);
+	const float in[4] = { v->x(), v->y(), v->z(), trans ? 1.f : 0.f };
+	const float *m = getData();
+	float *out = v->getData();
 
-	m = *this * m;
-
-	v->set(m(0, 0), m(1, 0), m(2, 0));
+	for (int row = 0; row < 3; ++row) {
+		float sum = 0.0f;
+		for (int col = 0; col < 4; ++col)
+			sum += m[row * 4 + col] * in[col];
+		out[row] = sum;
+	}
 }
 
 Vector3d Matrix<4, 4>::getPosition() const {

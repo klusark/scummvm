@@ -114,6 +114,8 @@ public:
 	BoneInfo *_boneInfos;
 	Common::String *_boneNames;
 	int *_vertexBoneInfo;
+	Math::Matrix4 *_skinnedPose;
+	Math::Matrix4 *_skinMatrices;
 
 	// Stuff we dont know how to use:
 	float _radius;
@@ -136,6 +138,7 @@ public:
 	void setSkeleton(Skeleton *skel);
 	void loadMesh(Common::SeekableReadStream *data);
 	void prepareForRender();
+	bool isSkinnedPoseCurrent() const;
 	void prepareTextures();
 	void draw();
 	void updateLighting(const Math::Matrix4 &modelToWorld);

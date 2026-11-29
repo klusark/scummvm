@@ -85,6 +85,7 @@ public:
 	~Skeleton();
 	void animate();
 	void commitAnim();
+	void commitAnimFrom(int firstJoint);
 	void addAnimation(AnimationStateEmi *anim);
 	void removeAnimation(AnimationStateEmi *anim);
 	int findJointIndex(const Common::String &name) const;
@@ -92,9 +93,10 @@ public:
 	Joint *getJointNamed(const Common::String &name) const;
 	Joint *getParentJoint(const Joint *j) const;
 	int getJointIndex(const Joint *j) const;
-	AnimationLayer* getLayer(int priority) const;
+	AnimationLayer* getLayer(int priority);
 private:
 	AnimationLayer *_animLayers;
+	bool _layerUsed[MAX_ANIMATION_LAYERS];
 	Common::List<AnimationStateEmi*> _activeAnims;
 };
 

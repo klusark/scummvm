@@ -222,14 +222,41 @@ void EMIModel::setSkeleton(Skeleton *skel) {
 	}
 	delete[] _vertexBoneInfo; _vertexBoneInfo = nullptr;
 	_vertexBoneInfo = new int[_numBoneInfos];
+	delete[] _skinnedPose;
+	_skinnedPose = nullptr;
+	delete[] _skinMatrices;
+	_skinMatrices = nullptr;
 	for (int i = 0; i < _numBoneInfos; i++) {
 		_vertexBoneInfo[i] = _skeleton->findJointIndex(_boneNames[_boneInfos[i]._joint]);
 	}
 }
 
+bool EMIModel::isSkinnedPoseCurrent() const {
+	for (int i = 0; i < _skeleton->_numJoints; i++) {
+		if (_skinnedPose[i] != _skeleton->_joints[i]._finalMatrix)
+			return false;
+	}
+	return true;
+}
+
 void EMIModel::prepareForRender() {
 	if (!_skeleton || !_vertexBoneInfo)
 		return;
+
+	if (_skinnedPose && isSkinnedPoseCurrent())
+		return;
+
+	if (!_skinnedPose) {
+		_skinnedPose = new Math::Matrix4[_skeleton->_numJoints];
+		_skinMatrices = new Math::Matrix4[_skeleton->_numJoints];
+	}
+	for (int i = 0; i < _skeleton->_numJoints; i++) {
+		const Joint &joint = _skeleton->_joints[i];
+		_skinnedPose[i] = joint._finalMatrix;
+		Math::Matrix4 bindInverse = joint._absMatrix;
+		bindInverse.invertAffineOrthonormal();
+		_skinMatrices[i] = joint._finalMatrix * bindInverse;
+	}
 
 	for (int i = 0; i < _numVertices; i++) {
 		_drawVertices[i].set(0.0f, 0.0f, 0.0f);
@@ -242,20 +269,16 @@ void EMIModel::prepareForRender() {
 			boneVert++;
 		}
 
-		int jointIndex = _vertexBoneInfo[i];
-		const Math::Matrix4 &jointMatrix = _skeleton->_joints[jointIndex]._finalMatrix;
-		const Math::Matrix4 &bindPose = _skeleton->_joints[jointIndex]._absMatrix;
+		const Math::Matrix4 &skinMatrix = _skinMatrices[_vertexBoneInfo[i]];
+		const float weight = _boneInfos[i]._weight;
 
 		Math::Vector3d vert = _vertices[boneVert];
-		vert -= bindPose.getPosition();
-		vert = vert * bindPose.getRotation();
-		jointMatrix.transform(&vert, true);
-		_drawVertices[boneVert] += vert * _boneInfos[i]._weight;
+		skinMatrix.transform(&vert, true);
+		_drawVertices[boneVert] += vert * weight;
 
 		Math::Vector3d normal = _normals[boneVert];
-		normal = normal * bindPose.getRotation();
-		jointMatrix.transform(&normal, false);
-		_drawNormals[boneVert] += normal * _boneInfos[i]._weight;
+		skinMatrix.transform(&normal, false);
+		_drawNormals[boneVert] += normal * weight;
 	}
 
 	for (int i = 0; i < _numVertices; i++) {
@@ -432,6 +455,8 @@ EMIModel::EMIModel(const Common::String &filename, Common::SeekableReadStream *d
 	_boneInfos = nullptr;
 	_numBoneInfos = 0;
 	_vertexBoneInfo = nullptr;
+	_skinnedPose = nullptr;
+	_skinMatrices = nullptr;
 	_skeleton = nullptr;
 	_radius = 0;
 	_center = new Math::Vector3d();
@@ -462,6 +487,8 @@ EMIModel::~EMIModel() {
 	delete[] _mats;
 	delete[] _boneInfos;
 	delete[] _vertexBoneInfo;
+	delete[] _skinnedPose;
+	delete[] _skinMatrices;
 	delete[] _boneNames;
 	delete[] _lighting;
 	delete[] _texFlags;
