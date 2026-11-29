@@ -327,16 +327,9 @@ void GrimEngine::handleJoyAxis(byte axis, int16 position) {
 	if (!_controlsEnabled[keycode])
 		return;
 
-	float fpos;
-	if (position < Common::JOYAXIS_MIN / 2) {
-		fpos = -1;
-	} else if (position > Common::JOYAXIS_MAX / 2) {
-		fpos = 1;
-	} else {
-		fpos = 0;
-	}
+	float fpos = CLIP<float>((float)position / Common::JOYAXIS_MAX, -1.0f, 1.0f);
 
-	if (fabsf(fpos - _joyAxisPosition[axis]) > 0.1) {
+	if (fpos != _joyAxisPosition[axis]) {
 		LuaObjects objects;
 		objects.add(keycode);
 		objects.add(fpos);
