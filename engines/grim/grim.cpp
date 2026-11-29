@@ -725,6 +725,7 @@ Common::KeymapArray GrimEngine::initKeymapsEMI(const char *target) {
 	act = new Action("GMNU", _("Menu"));
 	act->setKeyEvent(KeyState(KEYCODE_F1, 0));
 	act->addDefaultInputMapping("JOY_GUIDE");
+	act->addDefaultInputMapping("JOY_START");
 	engineKeyMap->addAction(act);
 
 	addLeftStickActions(engineKeyMap);
