@@ -938,6 +938,8 @@ void GrimEngine::updateDisplayScene() {
 			if (frame >= 0) {
 				if (frame != _prevSmushFrame) {
 					_prevSmushFrame = g_movie->getFrame();
+					if (getGameType() == GType_MONKEY4)
+						g_driver->clearScreen();
 					g_driver->drawMovieFrame(g_movie->getX(), g_movie->getY());
 					if (_showFps)
 						g_driver->drawEmergString(550, 25, _fps, Color(255, 255, 255));
