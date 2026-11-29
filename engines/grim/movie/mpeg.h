@@ -31,6 +31,7 @@ namespace Grim {
 class MpegPlayer : public MoviePlayer {
 public:
 	MpegPlayer();
+	int getY() override;
 private:
 	bool loadFile(const Common::String &filename) override;
 	//bool _demo;

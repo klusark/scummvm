@@ -50,6 +50,12 @@ bool MpegPlayer::loadFile(const Common::String &filename) {
 	return true;
 }
 
+int MpegPlayer::getY() {
+	const int gameHeight = 480;
+	int height = _videoDecoder->getHeight();
+	return _y + (gameHeight - height) / 2;
+}
+
 } // end of namespace Grim
 
 #endif // USE_MPEG2
