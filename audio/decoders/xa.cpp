@@ -27,7 +27,7 @@ namespace Audio {
 
 class XAStream : public Audio::RewindableAudioStream {
 public:
-	XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse);
+	XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse, bool followLoops);
 	~XAStream();
 
 	bool isStereo() const override { return false; }
@@ -48,11 +48,12 @@ private:
 	int _rate;
 	double _s1, _s2;
 	uint _loopPoint;
+	bool _followLoops;
 	bool _endOfData;
 };
 
-XAStream::XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse)
-		: _stream(stream), _disposeAfterUse(disposeAfterUse) {
+XAStream::XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse, bool followLoops)
+		: _stream(stream), _disposeAfterUse(disposeAfterUse), _followLoops(followLoops) {
 	_samplesRemaining = 0;
 	_predictor = 0;
 	_s1 = _s2 = 0.0;
@@ -99,7 +100,10 @@ int XAStream::readBuffer(int16 *buffer, const int numSamples) {
 		_predictor >>= 4;
 
 		byte flags = _stream->readByte();
-		if (flags == 3) {
+		if (flags == 3 && !_followLoops) {
+			_endOfData = true;
+			return samplesDecoded;
+		} else if (flags == 3) {
 			// Loop
 			seekToPos(_loopPoint);
 			continue;
@@ -156,8 +160,8 @@ void XAStream::seekToPos(uint pos) {
 	_endOfData = false;
 }
 
-RewindableAudioStream *makeXAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse) {
-	return new XAStream(stream, rate, disposeAfterUse);
+RewindableAudioStream *makeXAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse, bool followLoops) {
+	return new XAStream(stream, rate, disposeAfterUse, followLoops);
 }
 
 } // End of namespace Audio

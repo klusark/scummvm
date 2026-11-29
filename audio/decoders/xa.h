@@ -47,12 +47,14 @@ class RewindableAudioStream;
  * @param stream            the SeekableReadStream from which to read the XA ADPCM data
  * @param rate              the sampling rate
  * @param disposeAfterUse   whether to delete the stream after use.
+ * @param followLoops       whether a block flagged as the end of a loop jumps back to the loop's start; when false, it ends the stream
  * @return   a new RewindableAudioStream, or NULL, if an error occurred
  */
 RewindableAudioStream *makeXAStream(
 	Common::SeekableReadStream *stream,
 	int rate,
-	DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES);
+	DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES,
+	bool followLoops = true);
 
 } // End of namespace Audio
 
