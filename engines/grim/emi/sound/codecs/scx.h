@@ -22,6 +22,8 @@
 #ifndef GRIM_SCX_H
 #define GRIM_SCX_H
 
+#include "audio/decoders/xa.h"
+
 namespace Common {
 	class SeekableReadStream;
 }
@@ -44,13 +46,16 @@ public:
 	bool rewind() override;
 	Audio::Timestamp getPos() const;
 
+	void setLoopMode(bool followLoopPoints, bool repeat);
+	uint32 getLoopCount() const;
+
 private:
 	int _channels;
 	int _rate;
 	uint16 _blockSize;
 
 	Common::SeekableReadStream *_fileStreams[SCX_MAX_CHANNELS];
-	Audio::RewindableAudioStream *_xaStreams[SCX_MAX_CHANNELS];
+	Audio::XAAudioStream *_xaStreams[SCX_MAX_CHANNELS];
 };
 
 /**

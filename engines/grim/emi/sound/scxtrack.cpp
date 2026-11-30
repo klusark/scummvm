@@ -36,6 +36,8 @@ SCXTrack::SCXTrack(Audio::Mixer::SoundType soundType) {
 	_disposeAfterPlaying = DisposeAfterUse::NO;
 	_soundType = soundType;
 	_looping = false;
+	_played = false;
+	_loopsSeen = 0;
 }
 
 SCXTrack::~SCXTrack() {
@@ -53,8 +55,11 @@ bool SCXTrack::openSound(const Common::String &filename, const Common::String &s
 		return false;
 	}
 	_soundName = soundName;
-	Audio::RewindableAudioStream *scxStream = makeSCXStream(file, start, DisposeAfterUse::YES);
+	SCXStream *scxStream = makeSCXStream(file, start, DisposeAfterUse::YES);
+	if (!scxStream)
+		return false;
 	_stream = scxStream;
+	applyLoopMode();
 	_handle = new Audio::SoundHandle();
 	return true;
 }
@@ -67,29 +72,41 @@ bool SCXTrack::isPlaying() {
 }
 
 Audio::Timestamp SCXTrack::getPos() {
-	if (!_stream || _looping)
+	if (!_stream)
 		return Audio::Timestamp(0);
-	return dynamic_cast<SCXStream*>(_stream)->getPos();
+	return dynamic_cast<SCXStream *>(_stream)->getPos();
 }
 
 bool SCXTrack::play() {
-	if (_stream) {
-		Audio::RewindableAudioStream *stream = dynamic_cast<Audio::RewindableAudioStream *>(_stream);
-		if (!_looping) {
-			stream->rewind();
-		}
-		return SoundTrack::play();
+	if (!_stream)
+		return false;
+	if (_played) {
+		stop();
+		dynamic_cast<SCXStream *>(_stream)->rewind();
 	}
-	return false;
+	_played = true;
+	return SoundTrack::play();
 }
 
 void SCXTrack::setLooping(bool looping) {
-	if (_looping == looping)
-		return;
 	_looping = looping;
-	if (looping && _stream) {
-		_stream = Audio::makeLoopingAudioStream(dynamic_cast<Audio::RewindableAudioStream *>(_stream), 0);
-	}
+	applyLoopMode();
+}
+
+void SCXTrack::applyLoopMode() {
+	if (!_stream)
+		return;
+	const bool music = _soundType == Audio::Mixer::kMusicSoundType;
+	dynamic_cast<SCXStream *>(_stream)->setLoopMode(_looping || music, _looping);
+}
+
+bool SCXTrack::hasLooped() {
+	if (!_stream)
+		return false;
+	const uint32 loops = dynamic_cast<SCXStream *>(_stream)->getLoopCount();
+	const bool looped = loops != _loopsSeen;
+	_loopsSeen = loops;
+	return looped;
 }
 
 } // end of namespace Grim

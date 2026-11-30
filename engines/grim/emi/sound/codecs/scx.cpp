@@ -121,6 +121,8 @@ SCXStream::SCXStream(Common::SeekableReadStream *stream, const Audio::Timestamp 
 		_xaStreams[1] = nullptr;
 	}
 
+	setLoopMode(false, false);
+
 	if (start) {
 		// Read data from the sound stream until we hit the desired start position.
 		// We do this instead of seeking so the loop point gets set up properly.
@@ -182,6 +184,15 @@ bool SCXStream::rewind() {
 		return false;
 
 	return !isStereo() || _xaStreams[1]->rewind();
+}
+
+void SCXStream::setLoopMode(bool followLoopPoints, bool repeat) {
+	for (int i = 0; i < _channels; i++)
+		_xaStreams[i]->setLoopMode(followLoopPoints, repeat);
+}
+
+uint32 SCXStream::getLoopCount() const {
+	return _xaStreams[0]->getLoopCount();
 }
 
 Audio::Timestamp SCXStream::getPos() const {

@@ -43,9 +43,15 @@ public:
 	Audio::Timestamp getPos() override;
 	bool play() override;
 	void setLooping(bool looping) override;
+	bool isLooping() const override { return _looping; }
+	bool hasLooped() override;
 
 private:
+	void applyLoopMode();
+
 	bool _looping;
+	bool _played;
+	uint32 _loopsSeen;
 };
 
 }
