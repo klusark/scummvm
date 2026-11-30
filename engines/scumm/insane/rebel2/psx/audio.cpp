@@ -105,37 +105,6 @@ struct RA2PSXPitch {
 
 typedef Common::SharedPtr<RA2PSXPitch> RA2PSXPitchRef;
 
-// A sample whose ADPCM blocks ask the voice to repeat plays until something stops it.
-class RA2PSXLoopStream : public Audio::RewindableAudioStream {
-public:
-	explicit RA2PSXLoopStream(Audio::RewindableAudioStream *stream) : _stream(stream) {}
-	~RA2PSXLoopStream() override { delete _stream; }
-
-	int readBuffer(int16 *buffer, const int numSamples) override {
-		int produced = 0;
-		while (produced < numSamples) {
-			const int read = _stream->readBuffer(buffer + produced, numSamples - produced);
-			if (read > 0) {
-				produced += read;
-				continue;
-			}
-			// An empty pass after rewinding means there is nothing to loop over.
-			if (!_stream->rewind() || _stream->readBuffer(buffer + produced, 1) <= 0)
-				break;
-			++produced;
-		}
-		return produced;
-	}
-
-	bool isStereo() const override { return _stream->isStereo(); }
-	int getRate() const override { return _stream->getRate(); }
-	bool endOfData() const override { return false; }
-	bool rewind() override { return _stream->rewind(); }
-
-private:
-	Audio::RewindableAudioStream *_stream;
-};
-
 class RA2PSXPitchStream : public Audio::RewindableAudioStream {
 public:
 	RA2PSXPitchStream(Audio::RewindableAudioStream *stream, const RA2PSXPitchRef &pitch)
@@ -408,9 +377,11 @@ Audio::RewindableAudioStream *RA2PSXSoundBank::makeStream(uint16 id, uint32 macr
 
 	Common::SeekableReadStream *source =
 			new Common::MemoryReadStream(copy, size, DisposeAfterUse::YES);
-	Audio::RewindableAudioStream *stream = Audio::makeXAStream(source, rate);
+	Audio::XAAudioStream *xaStream = Audio::makeXAStream(source, rate);
+	// A sample whose ADPCM blocks ask the voice to repeat plays until something stops it.
 	if (loops)
-		stream = new RA2PSXLoopStream(stream);
+		xaStream->setLoopMode(true, true);
+	Audio::RewindableAudioStream *stream = xaStream;
 	const ADSR *adsr = findADSR(adsrId);
 	if (adsr)
 		stream = new RA2PSXADSRStream(stream, adsr->attack, adsr->decay, adsr->sustain);
