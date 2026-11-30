@@ -25,7 +25,7 @@
 
 namespace Audio {
 
-class XAStream : public Audio::RewindableAudioStream {
+class XAStream : public XAAudioStream {
 public:
 	XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse);
 	~XAStream();
@@ -36,6 +36,9 @@ public:
 	int readBuffer(int16 *buffer, const int numSamples) override;
 
 	bool rewind() override;
+
+	void setLoopMode(bool followLoopPoints, bool repeat) override;
+	uint32 getLoopCount() const override { return _loopCount; }
 private:
 	Common::SeekableReadStream *_stream;
 	DisposeAfterUse::Flag _disposeAfterUse;
@@ -49,6 +52,9 @@ private:
 	double _s1, _s2;
 	uint _loopPoint;
 	bool _endOfData;
+	bool _followLoopPoints;
+	bool _repeat;
+	uint32 _loopCount;
 };
 
 XAStream::XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse)
@@ -59,6 +65,9 @@ XAStream::XAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse
 	_rate = rate;
 	_loopPoint = 0;
 	_endOfData = false;
+	_followLoopPoints = true;
+	_repeat = false;
+	_loopCount = 0;
 }
 
 
@@ -99,15 +108,16 @@ int XAStream::readBuffer(int16 *buffer, const int numSamples) {
 		_predictor >>= 4;
 
 		byte flags = _stream->readByte();
-		if (flags == 3) {
-			// Loop
-			seekToPos(_loopPoint);
-			continue;
-		} else if (flags == 6) {
+		if (flags == 6) {
 			// Set loop point
 			_loopPoint = _stream->pos() - 2;
 		} else if (flags == 7) {
 			// End of stream
+			if (_repeat && _stream->pos() > 2) {
+				_stream->seek(0);
+				_loopCount++;
+				continue;
+			}
 			_endOfData = true;
 			return samplesDecoded;
 		}
@@ -124,6 +134,16 @@ int XAStream::readBuffer(int16 *buffer, const int numSamples) {
 			_samples[i + 1] = (double)(s >> shift);
 		}
 
+		if (flags == 3) {
+			// Loop: the block is played, then the loop point
+			if (_followLoopPoints) {
+				_stream->seek(_loopPoint);
+				_loopCount++;
+			} else {
+				_stream->seek(_stream->size());
+			}
+		}
+
 		for (i = 0; i < 28 && samplesDecoded < numSamples; i++) {
 			_samples[i] = _samples[i] + _s1 * s_xaDataTable[_predictor][0] + _s2 * s_xaDataTable[_predictor][1];
 			_s2 = _s1;
@@ -136,8 +156,15 @@ int XAStream::readBuffer(int16 *buffer, const int numSamples) {
 		if (i != 28)
 			_samplesRemaining = 28 - i;
 
-		if (_stream->pos() >= _stream->size())
-			_endOfData = true;
+		if (_stream->pos() >= _stream->size()) {
+			if (_repeat && _stream->size() >= 16) {
+				_stream->seek(0);
+				_loopCount++;
+			} else {
+				_endOfData = true;
+				break;
+			}
+		}
 	}
 
 	return samplesDecoded;
@@ -148,6 +175,11 @@ bool XAStream::rewind() {
 	return true;
 }
 
+void XAStream::setLoopMode(bool followLoopPoints, bool repeat) {
+	_followLoopPoints = followLoopPoints;
+	_repeat = repeat;
+}
+
 void XAStream::seekToPos(uint pos) {
 	_stream->seek(pos);
 	_samplesRemaining = 0;
@@ -156,7 +188,7 @@ void XAStream::seekToPos(uint pos) {
 	_endOfData = false;
 }
 
-RewindableAudioStream *makeXAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse) {
+XAAudioStream *makeXAStream(Common::SeekableReadStream *stream, int rate, DisposeAfterUse::Flag disposeAfterUse) {
 	return new XAStream(stream, rate, disposeAfterUse);
 }
 

@@ -32,24 +32,39 @@
 
 #include "common/types.h"
 
+#include "audio/audiostream.h"
+
 namespace Common {
 class SeekableReadStream;
 }
 
 namespace Audio {
 
-class RewindableAudioStream;
+class XAAudioStream : public RewindableAudioStream {
+public:
+	/**
+	 * How the loop flags of the data are followed.
+	 *
+	 * @param followLoopPoints  jump back to the loop start after a loop end block (the default);
+	 *                          otherwise the stream ends after that block
+	 * @param repeat            start again at the beginning at the end of the data (off by default)
+	 */
+	virtual void setLoopMode(bool followLoopPoints, bool repeat) = 0;
+
+	/** The number of times the stream jumped back, to a loop start or for a repeat. */
+	virtual uint32 getLoopCount() const = 0;
+};
 
 /**
  * Takes an input stream containing XA ADPCM sound data and creates
- * a RewindableAudioStream from that.
+ * an XAAudioStream from that.
  *
  * @param stream            the SeekableReadStream from which to read the XA ADPCM data
  * @param rate              the sampling rate
  * @param disposeAfterUse   whether to delete the stream after use.
- * @return   a new RewindableAudioStream, or NULL, if an error occurred
+ * @return   a new XAAudioStream, or NULL, if an error occurred
  */
-RewindableAudioStream *makeXAStream(
+XAAudioStream *makeXAStream(
 	Common::SeekableReadStream *stream,
 	int rate,
 	DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES);
